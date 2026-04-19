@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIFAR-10 | AI Image Classifier</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="bg-animation">
+        <div class="gradient-bg"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-brain"></i>
+                    <span>NeuroVision</span>
+                </div>
+                <div class="header-badge">
+                    <i class="fas fa-microchip"></i>
+                    <span>CNN 8-Layer</span>
+                </div>
+            </div>
+            <h1 class="main-title">
+                <span class="title-icon">🎯</span>
+                CIFAR-10 Image Classifier
+                <span class="title-icon">🎯</span>
+            </h1>
+            <p class="main-subtitle">Advanced deep learning model trained on 60,000 images across 10 categories</p>
+            
+            <!-- Stats Cards -->
+            <div class="stats-container">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                    <div class="stat-value">90.75%</div>
+                    <div class="stat-label">Accuracy</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-layer-group"></i></div>
+                    <div class="stat-value">8</div>
+                    <div class="stat-label">Conv Layers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-database"></i></div>
+                    <div class="stat-value">60K</div>
+                    <div class="stat-label">Training Images</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                    <div class="stat-value">300</div>
+                    <div class="stat-label">Epochs</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            
+            <!-- Left Panel - Upload Section -->
+            <div class="upload-panel">
+                <div class="panel-header">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h2>Upload Image</h2>
+                </div>
+                
+                <div class="upload-area" id="drop-area">
+                    <div class="upload-content">
+                        <div class="upload-icon">
+                            <i class="fas fa-image"></i>
+                        </div>
+                        <h3>Drag & Drop Your Image Here</h3>
+                        <p class="upload-hint">or click to browse from your device</p>
+                        <p class="file-types">Supported formats: JPG, PNG, BMP, JPEG</p>
+                        
+                        <input type="file" id="file-input" accept="image/*" class="file-input">
+                        <button class="btn-primary" onclick="document.getElementById('file-input').click()">
+                            <i class="fas fa-folder-open"></i>
+                            Choose Image
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Preview Section -->
+                <div class="preview-section" id="preview-section" style="display: none;">
+                    <div class="preview-header">
+                        <i class="fas fa-eye"></i>
+                        <span>Preview</span>
+                    </div>
+                    <div class="preview-container" id="preview"></div>
+                    <button class="btn-secondary" onclick="resetUpload()">
+                        <i class="fas fa-redo-alt"></i>
+                        Upload New Image
+                    </button>
+                </div>
+                
+                <!-- Example Images -->
+                <div class="example-section">
+                    <div class="example-header">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>Try an Example</span>
+                    </div>
+                    <div class="example-grid">
+                        <div class="example-item" onclick="loadExample('airplane')">
+                            <i class="fas fa-plane"></i>
+                            <span>Airplane</span>
+                        </div>
+                        <div class="example-item" onclick="loadExample('automobile')">
+                            <i class="fas fa-car"></i>
+                            <span>Car</span>
+                        </div>
+                        <div class="example-item" onclick="loadExample('bird')">
+                            <i class="fas fa-dove"></i>
+                            <span>Bird</span>
+                        </div>
+                        <div class="example-item" onclick="loadExample('cat')">
+                            <i class="fas fa-cat"></i>
+                            <span>Cat</span>
+                        </div>
+                        <div class="example-item" onclick="loadExample('dog')">
+                            <i class="fas fa-dog"></i>
+                            <span>Dog</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Right Panel - Results Section -->
+            <div class="results-panel">
+                <div class="panel-header">
+                    <i class="fas fa-chart-pie"></i>
+                    <h2>Analysis Results</h2>
+                </div>
+                
+                <!-- Loading State -->
+                <div class="loading-state" id="loading">
+                    <div class="spinner"></div>
+                    <p>AI Model Processing...</p>
+                    <span class="loading-subtitle">Analyzing image features through 8 convolutional layers</span>
+                </div>
+                
+                <!-- Empty State -->
+                <div class="empty-state" id="empty-state">
+                    <i class="fas fa-arrow-left"></i>
+                    <h3>No Image Selected</h3>
+                    <p>Upload an image from the left panel to see predictions</p>
+                    <div class="empty-state-icons">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <i class="fas fa-arrow-right"></i>
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                </div>
+                
+                <!-- Results Container -->
+                <div class="results-container" id="result">
+                    
+                    <!-- Main Prediction Card -->
+                    <div class="prediction-card">
+                        <div class="prediction-header">
+                            <i class="fas fa-trophy"></i>
+                            <span>Top Prediction</span>
+                        </div>
+                        <div class="prediction-main">
+                            <div class="prediction-class-icon" id="prediction-icon">
+                                <i class="fas fa-question"></i>
+                            </div>
+                            <div class="prediction-details">
+                                <h2 id="prediction-class">--</h2>
+                                <div class="confidence-bar-container">
+                                    <div class="confidence-bar" id="confidence-bar" style="width: 0%"></div>
+                                    <span class="confidence-text" id="confidence">0%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Resized Preview -->
+                    <div class="resized-card">
+                        <div class="card-header">
+                            <i class="fas fa-search"></i>
+                            <span>Model Input (32×32)</span>
+                        </div>
+                        <div class="resized-content">
+                            <img id="resized-image" src="" alt="Resized 32x32">
+                            <p class="resized-note">Original image resized to 32×32 pixels for model processing</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Top 3 Predictions -->
+                    <div class="top3-card">
+                        <div class="card-header">
+                            <i class="fas fa-list-ol"></i>
+                            <span>Top 3 Predictions</span>
+                        </div>
+                        <div class="top3-list" id="top-3-list">
+                            <!-- Dynamically populated -->
+                        </div>
+                    </div>
+                    
+                    <!-- All Probabilities -->
+                    <div class="probabilities-card">
+                        <div class="card-header">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>All Class Probabilities</span>
+                        </div>
+                        <div class="probabilities-list" id="prob-bars">
+                            <!-- Dynamically populated -->
+                        </div>
+                    </div>
+                    
+                    <!-- Probability Chart -->
+                    <div class="chart-card">
+                        <div class="card-header">
+                            <i class="fas fa-chart-line"></i>
+                            <span>Probability Distribution</span>
+                        </div>
+                        <div class="chart-container">
+                            <img id="prob-plot" src="" alt="Probability Distribution Chart">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Error State -->
+                <div class="error-state" id="error">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <h4>Processing Error</h4>
+                    <p id="error-message"></p>
+                    <button class="btn-secondary" onclick="dismissError()">
+                        <i class="fas fa-times"></i>
+                        Dismiss
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sidebar / Info Panel -->
+        <div class="info-panel">
+            <div class="info-section">
+                <div class="info-header">
+                    <i class="fas fa-tags"></i>
+                    <h3>Classes</h3>
+                </div>
+                <div class="classes-grid">
+                    {% for class in classes %}
+                    <div class="class-tag">
+                        <span class="class-emoji">{{ get_class_emoji(class) }}</span>
+                        <span class="class-name">{{ class }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="info-section">
+                <div class="info-header">
+                    <i class="fas fa-cogs"></i>
+                    <h3>Model Architecture</h3>
+                </div>
+                <div class="architecture-list">
+                    <div class="arch-item">
+                        <span class="arch-layer">Conv2D (32)</span>
+                        <span class="arch-arrow">→</span>
+                        <span class="arch-layer">BatchNorm</span>
+                    </div>
+                    <div class="arch-item">
+                        <span class="arch-layer">Conv2D (64)</span>
+                        <span class="arch-arrow">→</span>
+                        <span class="arch-layer">MaxPool</span>
+                    </div>
+                    <div class="arch-item">
+                        <span class="arch-layer">Conv2D (128)</span>
+                        <span class="arch-arrow">→</span>
+                        <span class="arch-layer">Dropout</span>
+                    </div>
+                    <div class="arch-item">
+                        <span class="arch-layer">Conv2D (256)</span>
+                        <span class="arch-arrow">→</span>
+                        <span class="arch-layer">Dense(10)</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="info-section">
+                <div class="info-header">
+                    <i class="fas fa-info-circle"></i>
+                    <h3>Technical Details</h3>
+                </div>
+                <ul class="details-list">
+                    <li><i class="fas fa-check-circle"></i> Test Accuracy: 90.75%</li>
+                    <li><i class="fas fa-check-circle"></i> Batch Normalization</li>
+                    <li><i class="fas fa-check-circle"></i> L2 Regularization</li>
+                    <li><i class="fas fa-check-circle"></i> Data Augmentation</li>
+                    <li><i class="fas fa-check-circle"></i> Early Stopping</li>
+                    <li><i class="fas fa-check-circle"></i> Input: 32×32×3</li>
+                </ul>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>© 2024 NeuroVision CIFAR-10 Classifier | Built with TensorFlow & Flask | Model Accuracy: 90.75%</p>
+        </footer>
+    </div>
+
+    <script>
+        // DOM Elements
+        const dropArea = document.getElementById('drop-area');
+        const fileInput = document.getElementById('file-input');
+        const previewSection = document.getElementById('preview-section');
+        const uploadArea = document.querySelector('.upload-area');
+        const emptyState = document.getElementById('empty-state');
+        const loadingState = document.getElementById('loading');
+        const resultContainer = document.getElementById('result');
+        const errorState = document.getElementById('error');
+        
+        // Class emojis mapping
+        const classEmojis = {
+            'airplane': '✈️',
+            'automobile': '🚗',
+            'bird': '🐦',
+            'cat': '🐱',
+            'deer': '🦌',
+            'dog': '🐕',
+            'frog': '🐸',
+            'horse': '🐴',
+            'ship': '🚢',
+            'truck': '🚚'
+        };
+        
+        // Class icons for prediction
+        const classIcons = {
+            'airplane': 'fa-plane',
+            'automobile': 'fa-car',
+            'bird': 'fa-dove',
+            'cat': 'fa-cat',
+            'deer': 'fa-paw',
+            'dog': 'fa-dog',
+            'frog': 'fa-frog',
+            'horse': 'fa-horse',
+            'ship': 'fa-ship',
+            'truck': 'fa-truck'
+        };
+        
+        // Prevent default drag behaviors
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+        
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+        
+        // Highlight drop area
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.add('dragover'));
+        });
+        
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropArea.addEventListener(eventName, () => dropArea.classList.remove('dragover'));
+        });
+        
+        // Handle drop
+        dropArea.addEventListener('drop', handleDrop);
+        fileInput.addEventListener('change', handleFileSelect);
+        
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+        
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            handleFiles(files);
+        }
+        
+        function handleFiles(files) {
+            if (files.length === 0) return;
+            
+            const file = files[0];
+            
+            if (!file.type.startsWith('image/')) {
+                showError('Please upload a valid image file (JPG, PNG, BMP)');
+                return;
+            }
+            
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById('preview').innerHTML = 
+                    `<img src="${e.target.result}" alt="Preview">`;
+                previewSection.style.display = 'block';
+                uploadArea.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+            
+            // Upload and predict
+            uploadFile(file);
+        }
+        
+        function uploadFile(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            // Show loading
+            emptyState.style.display = 'none';
+            resultContainer.style.display = 'none';
+            errorState.style.display = 'none';
+            loadingState.style.display = 'flex';
+            
+            fetch('/predict', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loadingState.style.display = 'none';
+                
+                if (data.error) {
+                    showError(data.error);
+                    return;
+                }
+                
+                displayResult(data);
+            })
+            .catch(error => {
+                loadingState.style.display = 'none';
+                showError('Network error: ' + error.message);
+            });
+        }
+        
+        function displayResult(data) {
+            resultContainer.style.display = 'block';
+            
+            // Update prediction
+            const className = data.prediction;
+            document.getElementById('prediction-class').textContent = 
+                classEmojis[className] + ' ' + className;
+            
+            // Update icon
+            const iconElement = document.getElementById('prediction-icon');
+            iconElement.innerHTML = `<i class="fas ${classIcons[className]}"></i>`;
+            
+            // Update confidence
+            const confidence = data.confidence;
+            const confidencePercent = (confidence * 100).toFixed(2);
+            document.getElementById('confidence').textContent = confidencePercent + '%';
+            document.getElementById('confidence-bar').style.width = confidencePercent + '%';
+            
+            // Update resized image
+            document.getElementById('resized-image').src = 
+                'data:image/png;base64,' + data.resized_image;
+            
+            // Update top 3
+            const top3Html = data.top_3.map((item, index) => {
+                const medal = ['🥇', '🥈', '🥉'][index];
+                const percent = (item.probability * 100).toFixed(1);
+                return `
+                    <div class="top3-item">
+                        <div class="top3-rank">${medal}</div>
+                        <div class="top3-info">
+                            <span class="top3-class">${classEmojis[item.class]} ${item.class}</span>
+                            <div class="top3-bar-container">
+                                <div class="top3-bar" style="width: ${percent}%"></div>
+                            </div>
+                        </div>
+                        <div class="top3-percent">${percent}%</div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('top-3-list').innerHTML = top3Html;
+            
+            // Update all probabilities
+            const probs = data.all_probabilities;
+            const sortedProbs = Object.entries(probs).sort((a, b) => b[1] - a[1]);
+            
+            const barsHtml = sortedProbs.map(([className, prob]) => {
+                const percent = (prob * 100).toFixed(1);
+                const isHighest = className === data.prediction;
+                return `
+                    <div class="prob-item ${isHighest ? 'highest' : ''}">
+                        <div class="prob-header">
+                            <span class="prob-class">${classEmojis[className]} ${className}</span>
+                            <span class="prob-value">${percent}%</span>
+                        </div>
+                        <div class="prob-bar-container">
+                            <div class="prob-bar" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.getElementById('prob-bars').innerHTML = barsHtml;
+            
+            // Update chart
+            if (data.plot) {
+                document.getElementById('prob-plot').src = 
+                    'data:image/png;base64,' + data.plot;
+            }
+        }
+        
+        function showError(message) {
+            errorState.style.display = 'flex';
+            document.getElementById('error-message').textContent = message;
+        }
+        
+        function dismissError() {
+            errorState.style.display = 'none';
+        }
+        
+        function resetUpload() {
+            previewSection.style.display = 'none';
+            uploadArea.style.display = 'block';
+            resultContainer.style.display = 'none';
+            emptyState.style.display = 'flex';
+            fileInput.value = '';
+        }
+        
+        function loadExample(type) {
+            // This would load example images - implement as needed
+            alert('Example: ' + type + ' - Upload a real image to test!');
+        }
+        
+        // Initialize
+        emptyState.style.display = 'flex';
+    </script>
+</body>
+</html>
